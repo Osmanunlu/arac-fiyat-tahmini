@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>AI Uzman Ekspertiz</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* --- GENEL AYARLAR --- */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body { 
+            font-family: 'Poppins', sans-serif; 
+            background: url('https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?q=80&w=1920&auto=format&fit=crop') center fixed; 
+            background-size: cover; 
+            min-height: 100vh; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            padding: 20px; 
+        }
+        
+        /* --- ANA KUTU (GRID YAPISI) --- */
+        .glass-box { 
+            background: rgba(255, 255, 255, 0.96); /* Biraz daha opak, net görünsün */
+            padding: 35px; 
+            border-radius: 15px; 
+            width: 850px; 
+            max-width: 100%; 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; /* İki Eşit Sütun */
+            gap: 15px; /* Kutular arası mesafe */
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3); 
+        }
+        
+        /* --- TAM GENİŞLİKTEKİ ELEMANLAR --- */
+        .full { grid-column: span 2; }
+        
+        h1 { 
+            text-align: center; 
+            color: #2c3e50; 
+            font-size: 24px; 
+            font-weight: 700; 
+            margin-bottom: 10px;
+        }
+        h1 span { color: #e74c3c; }
+        
+        /* --- FORM ELEMANLARI --- */
+        label { 
+            font-size: 12px; 
+            font-weight: 600; 
+            color: #555; 
+            margin-bottom: 4px; 
+            display: block; 
+        }
+        
+        input, select { 
+            width: 100%; 
+            padding: 10px; 
+            border: 1px solid #ccc; 
+            border-radius: 6px; 
+            font-size: 14px; 
+            background: #fff;
+            transition: border 0.3s;
+        }
+        
+        input:focus, select:focus { border-color: #e74c3c; outline: none; }
+        
+        /* --- BUTON --- */
+        button { 
+            background: linear-gradient(45deg, #e74c3c, #c0392b); 
+            color: white; 
+            border: none; 
+            padding: 15px; 
+            border-radius: 8px; 
+            font-weight: bold; 
+            cursor: pointer; 
+            width: 100%; 
+            font-size: 16px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        button:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(231, 76, 60, 0.3); }
+
+        /* --- SONUÇ ALANLARI --- */
+        .result-area { grid-column: span 2; margin-top: 15px; animation: fadeIn 0.5s ease; }
+        
+        .price-box { 
+            background: #27ae60; 
+            color: white; 
+            padding: 15px; 
+            border-radius: 8px; 
+            text-align: center; 
+            margin-bottom: 15px; 
+            box-shadow: 0 4px 10px rgba(39, 174, 96, 0.3);
+        }
+        .price-tag { font-size: 28px; font-weight: 800; display: block; }
+        
+        .expert-box { 
+            background: white; 
+            padding: 15px; 
+            border-radius: 8px; 
+            border-left: 5px solid #ccc; 
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1); 
+        }
+        
+        /* Renkler */
+        .border-Riskli { border-color: #e74c3c; } .border-Dikkat { border-color: #f39c12; } .border-Mükemmel { border-color: #2ecc71; } .border-Temiz { border-color: #3498db; }
+        .badge { padding: 3px 10px; border-radius: 12px; color: white; font-size: 11px; float: right; text-transform: uppercase; }
+        .bg-Riskli { background: #e74c3c; } .bg-Dikkat { background: #f39c12; } .bg-Mükemmel { background: #2ecc71; } .bg-Temiz { background: #3498db; }
+        
+        ul { margin-left: 20px; margin-top: 5px; margin-bottom: 0; } 
+        li { margin-bottom: 3px; font-size: 13px; color: #444; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Mobil Uyumu */
+        @media (max-width: 700px) { .glass-box { grid-template-columns: 1fr; } .full { grid-column: span 1; } }
+    </style>
+</head>
+<body>
+    <form action="/predict" method="post" class="glass-box">
+        <div class="full"><h1>🚗 <span>UZMAN</span> Ekspertiz & Fiyat</h1></div>
+
+        <div class="full">
+            <label>Araç Marka & Model</label>
+            <input list="models" name="tam_ad" placeholder="Örn: Ford Focus 1.5 TDCi Trend X" required autocomplete="off">
+            <datalist id="models">{% for arac in arac_listesi %} <option value="{{ arac }}"> {% endfor %}</datalist>
+        </div>
+
+        <div>
+            <label>Model Yılı</label>
+            <input type="number" name="yil" placeholder="2018" required>
+        </div>
+        
+        <div>
+            <label>Kilometre</label>
+            <input type="number" name="kilometre" placeholder="50000" required>
+        </div>
+
+        <div>
+            <label>Vites Tipi</label>
+            <select name="vites_tipi">
+                <option>Manuel</option><option>Otomatik</option><option>Yarı Otomatik</option>
+            </select>
+        </div>
+
+        <div>
+            <label>Yakıt Tipi</label>
+            <select name="yakit_tipi">
+                <option>Dizel</option><option>Benzin</option><option>LPG & Benzin</option><option>Hibrit</option><option>Elektrik</option>
+            </select>
+        </div>
+
+        <div>
+            <label>Değişen Parça Sayısı</label>
+            <input type="number" name="degisen_sayisi" value="0" required>
+        </div>
+
+        <div>
+            <label>Boyalı Parça Sayısı</label>
+            <input type="number" name="boyali_sayisi" value="0" required>
+        </div>
+
+        <div>
+            <label>Kasa Tipi</label>
+            <select name="kasa_tipi"><option>Sedan</option><option>Hatchback/5</option><option>SUV</option><option>Station Wagon</option><option>Minivan</option></select>
+        </div>
+
+        <div>
+            <label>Araç Rengi</label>
+            <select name="renk">
+                {% for r in renk_listesi %} <option value="{{ r }}">{{ r }}</option> {% endfor %}
+            </select>
+        </div>
+
+        <div>
+            <label>Motor Gücü (HP)</label>
+            <input type="number" name="motor_gucu" placeholder="110" required>
+        </div>
+
+        <div>
+            <label>Motor Hacmi (CC)</label>
+            <input type="number" name="motor_hacmi" placeholder="1500" required>
+        </div>
+
+        <div>
+            <label>Kimden</label>
+            <select name="kimden"><option>Sahibinden</option><option>Galeriden</option><option>Yetkili Bayiden</option></select>
+        </div>
+
+        <div></div>
+
+        <div class="full">
+            <button type="submit">ANALİZ ET</button>
+        </div>
+
+        {% if fiyat_metni %}
+        <div class="result-area">
+            <div class="price-box">
+                <span style="font-size: 13px; opacity: 0.9;">PİYASA DEĞERİ</span><br>
+                <span class="price-tag">{{ fiyat_metni.split(' Değeri: ')[1] }}</span>
+            </div>
+            
+            <div class="expert-box border-{{ durum }}">
+                <div style="font-weight: bold;">
+                    🧠 Uzman Yorumu: <span class="badge bg-{{ durum }}">{{ durum }}</span>
+                </div>
+                <ul>{% for yorum in uzman_yorumlari %}<li>{{ yorum }}</li>{% endfor %}</ul>
+            </div>
+        </div>
+        {% endif %}
+    </form>
+</body>
+</html>
